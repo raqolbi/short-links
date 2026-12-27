@@ -1,0 +1,9 @@
+# What cmd/door does, with Caddy: two servers, a look at them every second, and the next one if a server is closed.
+:8080 {
+	reverse_proxy localhost:8081 localhost:8082 {
+		lb_policy round_robin
+		lb_try_duration 2s
+		health_uri /health
+		health_interval 1s
+	}
+}
