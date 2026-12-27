@@ -21,8 +21,17 @@ func main() {
 	}
 	defer store.Close()
 
+	var all links.Links = store
+	if url := os.Getenv("COPY_URL"); url != "" {
+		copy, err := links.OpenCopy(context.Background(), url)
+		if err != nil {
+			log.Fatal(err)
+		}
+		defer copy.Close()
+		all = links.WithCopy(store, copy)
+	}
 	opened := new(links.Opened)
-	all := links.Counting(links.Remember(store, links.NewCache(10_000, time.Minute)), opened)
+	all = links.Counting(links.Remember(all, links.NewCache(10_000, time.Minute)), opened)
 	front := &links.Front{Handler: links.Handler(all)}
 	server := &http.Server{
 		Addr:              env("ADDR", "localhost:8080"),

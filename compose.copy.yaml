@@ -1,0 +1,32 @@
+# A second database that follows the first one. Together with compose.yaml:
+#
+#   docker compose -f compose.yaml -f compose.copy.yaml up -d --wait
+#   docker compose -f compose.yaml -f compose.copy.yaml down --volumes     to begin again, for example after the copy took over
+services:
+  db:
+    volumes:
+      - ./copy/allow.sh:/docker-entrypoint-initdb.d/allow.sh:ro
+
+  copy:
+    image: postgres:19
+    user: postgres
+    environment:
+      PGPASSWORD: shop
+      PGDATA: /var/lib/postgresql/copy
+    # The first time: fetch everything from the first one, and write down that this is a copy (-R). After that, follow it.
+    entrypoint:
+      - bash
+      - -c
+      - |
+        [ -f "$$PGDATA/PG_VERSION" ] || pg_basebackup -d "host=db user=shop application_name=copy" -D "$$PGDATA" -R -X stream
+        exec postgres
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:5441:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U shop -d links"]
+      interval: 1s
+      timeout: 3s
+      retries: 60
