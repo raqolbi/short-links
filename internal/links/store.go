@@ -59,20 +59,27 @@ func (s *Store) Close() { s.db.Close() }
 func (s *Store) Add(ctx context.Context, target string, shop int) (string, error) {
 	for range 5 {
 		code := s.draw()
-		done, err := s.db.Exec(ctx, `
-			WITH link AS (
-			  INSERT INTO links (code, target, shop) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING RETURNING code
-			)
-			INSERT INTO jobs (code) SELECT code FROM link`, code, target, shop)
-		if err != nil {
-			return "", fmt.Errorf("add link: %w", err)
-		}
-		if done.RowsAffected() == 1 {
+		if done, err := s.put(ctx, code, target, shop); err != nil {
+			return "", err
+		} else if done {
 			return code, nil
 		}
 		// Somebody already has this one. Draw another.
 	}
 	return "", errors.New("add link: no free code after five tries")
+}
+
+// put keeps a link under this code, or says false if somebody already has it.
+func (s *Store) put(ctx context.Context, code, target string, shop int) (bool, error) {
+	done, err := s.db.Exec(ctx, `
+		WITH link AS (
+		  INSERT INTO links (code, target, shop) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING RETURNING code
+		)
+		INSERT INTO jobs (code) SELECT code FROM link`, code, target, shop)
+	if err != nil {
+		return false, fmt.Errorf("add link: %w", err)
+	}
+	return done.RowsAffected() == 1, nil
 }
 
 // Find says where a code goes.
