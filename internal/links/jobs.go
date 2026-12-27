@@ -17,11 +17,12 @@ type Job struct {
 	Tries  int // this one included
 }
 
-// Take gives you a job, and nobody else gets it for a while. If you have not finished it by then, it goes to another worker.
+// Take gives you a job, and nobody else gets it for a while. If you have not finished it by then, it goes to another worker,
+// and that one gets twice as long. So a job that never works comes back less and less often.
 // It says false if there is nothing to do.
 func (s *Store) Take(ctx context.Context, while time.Duration) (job Job, ok bool, err error) {
 	err = s.db.QueryRow(ctx, `
-		UPDATE jobs SET after = now() + $1, tries = tries + 1
+		UPDATE jobs SET after = now() + $1::interval * least(2 ^ tries, 1000), tries = tries + 1
 		WHERE id = (SELECT id FROM jobs WHERE after <= now() ORDER BY after LIMIT 1 FOR UPDATE SKIP LOCKED)
 		RETURNING id, code, (SELECT target FROM links WHERE links.code = jobs.code), tries`,
 		while).Scan(&job.ID, &job.Code, &job.Target, &job.Tries)
