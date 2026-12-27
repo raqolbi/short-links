@@ -15,7 +15,7 @@ var ErrUnknown = errors.New("unknown link")
 
 const schema = `
 CREATE TABLE IF NOT EXISTS links (
-  id      bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  code    text COLLATE "C" PRIMARY KEY,
   target  text        NOT NULL,
   shop    integer     NOT NULL,
   made_at timestamptz NOT NULL DEFAULT now()
@@ -23,7 +23,8 @@ CREATE TABLE IF NOT EXISTS links (
 
 // Store keeps the links in PostgreSQL.
 type Store struct {
-	db *pgxpool.Pool
+	db   *pgxpool.Pool
+	draw func() string // makes a new code
 }
 
 // Open connects to the database and makes the table if it is not there yet.
@@ -36,29 +37,34 @@ func Open(ctx context.Context, url string) (*Store, error) {
 		db.Close()
 		return nil, fmt.Errorf("make table: %w", err)
 	}
-	return &Store{db}, nil
+	return &Store{db, func() string { return Random(CodeLength) }}, nil
 }
 
 func (s *Store) Close() { s.db.Close() }
 
-// Add keeps a link and gives back its code.
+// Add keeps a link under a code that nobody else has, and gives back that code.
 func (s *Store) Add(ctx context.Context, target string, shop int) (string, error) {
-	var id int64
-	err := s.db.QueryRow(ctx, "INSERT INTO links (target, shop) VALUES ($1, $2) RETURNING id", target, shop).Scan(&id)
-	if err != nil {
-		return "", fmt.Errorf("add link: %w", err)
+	for range 5 {
+		code := s.draw()
+		done, err := s.db.Exec(ctx, "INSERT INTO links (code, target, shop) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING", code, target, shop)
+		if err != nil {
+			return "", fmt.Errorf("add link: %w", err)
+		}
+		if done.RowsAffected() == 1 {
+			return code, nil
+		}
+		// Somebody already has this one. Draw another.
 	}
-	return FromNumber(id), nil
+	return "", errors.New("add link: no free code after five tries")
 }
 
 // Find says where a code goes.
 func (s *Store) Find(ctx context.Context, code string) (string, error) {
-	id, ok := ToNumber(code)
-	if !ok {
+	if len(code) != CodeLength {
 		return "", ErrUnknown
 	}
 	var target string
-	err := s.db.QueryRow(ctx, "SELECT target FROM links WHERE id = $1", id).Scan(&target)
+	err := s.db.QueryRow(ctx, "SELECT target FROM links WHERE code = $1", code).Scan(&target)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return "", ErrUnknown
 	}
