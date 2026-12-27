@@ -14,6 +14,7 @@ import (
 var ErrUnknown = errors.New("unknown link")
 
 const schema = `
+SELECT pg_advisory_xact_lock(5440); -- two servers may start at the same moment
 CREATE TABLE IF NOT EXISTS links (
   code    text COLLATE "C" PRIMARY KEY,
   target  text        NOT NULL,
