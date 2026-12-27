@@ -1,0 +1,21 @@
+# The database for this series: `docker compose up -d --wait` starts it, `docker compose down` stops it.
+# `docker compose down --volumes` also throws the data away.
+services:
+  db:
+    image: postgres:19
+    environment:
+      POSTGRES_USER: shop
+      POSTGRES_PASSWORD: shop
+      POSTGRES_DB: links
+    ports:
+      - "127.0.0.1:5440:5432" # only for this computer
+    volumes:
+      - data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U shop -d links"]
+      interval: 1s
+      timeout: 3s
+      retries: 30
+
+volumes:
+  data:
