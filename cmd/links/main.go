@@ -20,7 +20,9 @@ func main() {
 	}
 	defer store.Close()
 
-	front := &links.Front{Handler: links.Handler(links.Remember(store, links.NewCache(10_000, time.Minute)))}
+	opened := new(links.Opened)
+	all := links.Counting(links.Remember(store, links.NewCache(10_000, time.Minute)), opened)
+	front := &links.Front{Handler: links.Handler(all)}
 	server := &http.Server{
 		Addr:              env("ADDR", "localhost:8080"),
 		Handler:           front,
@@ -30,6 +32,16 @@ func main() {
 	// Ctrl+C, or a new version that has to be started: say so, let nobody in any more, and finish what is under way.
 	asked, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
+	counted := make(chan struct{})
+	go func() {
+		defer close(counted)
+		opened.WriteDown(asked, store, time.Second)
+	}()
+	go func() {
+		if err := store.Work(asked, 30*time.Second, check); err != nil && asked.Err() == nil {
+			log.Println("no more checks:", err)
+		}
+	}()
 	finished := make(chan struct{})
 	go func() {
 		defer close(finished)
@@ -48,6 +60,13 @@ func main() {
 		log.Fatal(err)
 	}
 	<-finished
+	<-counted
+	opened.Last(store) // what came in while we were stopping
+}
+
+// check asks somebody else whether an address is safe. There is no such service on your computer, so here everything is.
+func check(ctx context.Context, job links.Job) error {
+	return nil
 }
 
 func env(name, otherwise string) string {

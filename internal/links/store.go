@@ -20,7 +20,18 @@ CREATE TABLE IF NOT EXISTS links (
   target  text        NOT NULL,
   shop    integer     NOT NULL,
   made_at timestamptz NOT NULL DEFAULT now()
-)`
+);
+CREATE TABLE IF NOT EXISTS opened (
+  code  text COLLATE "C" PRIMARY KEY,
+  times bigint NOT NULL
+);
+CREATE TABLE IF NOT EXISTS jobs (
+  id    bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  code  text COLLATE "C" NOT NULL,
+  after timestamptz NOT NULL DEFAULT now(),
+  tries integer     NOT NULL DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS jobs_after ON jobs (after)`
 
 // Store keeps the links in PostgreSQL.
 type Store struct {
@@ -44,10 +55,15 @@ func Open(ctx context.Context, url string) (*Store, error) {
 func (s *Store) Close() { s.db.Close() }
 
 // Add keeps a link under a code that nobody else has, and gives back that code.
+// The job to check the target is written down in the same breath: there is never a link without a job.
 func (s *Store) Add(ctx context.Context, target string, shop int) (string, error) {
 	for range 5 {
 		code := s.draw()
-		done, err := s.db.Exec(ctx, "INSERT INTO links (code, target, shop) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING", code, target, shop)
+		done, err := s.db.Exec(ctx, `
+			WITH link AS (
+			  INSERT INTO links (code, target, shop) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING RETURNING code
+			)
+			INSERT INTO jobs (code) SELECT code FROM link`, code, target, shop)
 		if err != nil {
 			return "", fmt.Errorf("add link: %w", err)
 		}

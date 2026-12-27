@@ -10,7 +10,7 @@ import (
 
 // Fill throws everything away, puts in a number of links at once, and gives back their codes. For measuring only.
 func (s *Store) Fill(ctx context.Context, count int) ([]string, error) {
-	if _, err := s.db.Exec(ctx, "TRUNCATE links"); err != nil {
+	if _, err := s.db.Exec(ctx, "TRUNCATE links, opened, jobs RESTART IDENTITY"); err != nil {
 		return nil, fmt.Errorf("empty the table: %w", err)
 	}
 	codes := make([]string, count)
