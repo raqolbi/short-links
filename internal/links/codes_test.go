@@ -1,23 +1,30 @@
 package links
 
-import "testing"
+import (
+	"strings"
+	"testing"
+)
 
-func TestNumbersThereAndBack(t *testing.T) {
-	for _, n := range []int64{0, 1, 61, 62, 63, 3843, 3844, 1_000_000, 131_000_000, 1 << 50} {
-		code := FromNumber(n)
-		if back, ok := ToNumber(code); !ok || back != n {
-			t.Errorf("%d became %q, and then %d", n, code, back)
+func TestRandom(t *testing.T) {
+	count := map[rune]int{}
+	seen := map[string]bool{}
+	for range 100_000 {
+		code := Random(CodeLength)
+		if len(code) != CodeLength || seen[code] {
+			t.Fatalf("%q is too short, too long, or a double", code)
+		}
+		seen[code] = true
+		for _, letter := range code {
+			count[letter]++
 		}
 	}
-	if code := FromNumber(1_000_000); code != "4C92" {
-		t.Errorf("1,000,000 is %q", code)
-	}
-}
-
-func TestNotACode(t *testing.T) {
-	for _, code := range []string{"", "favicon.ico", "no-dash", "waytoolongforacode", "é"} {
-		if n, ok := ToNumber(code); ok {
-			t.Errorf("%q became %d", code, n)
+	// A million letters over 62 kinds: about 16,129 of each. If one kind is favoured, it shows.
+	for _, letter := range letters {
+		if n := count[letter]; n < 15_400 || n > 16_900 {
+			t.Errorf("%c came up %d times", letter, n)
 		}
+	}
+	if len(count) != 62 || strings.Count(letters, "") != 63 {
+		t.Errorf("%d kinds of letters", len(count))
 	}
 }
