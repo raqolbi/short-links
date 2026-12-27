@@ -81,7 +81,7 @@ func main() {
 		}
 		rows = append(rows, []any{step.name, one, int(time.Second / one), int(one / first)})
 	}
-	show.Table([]string{"step", "takes", "in one second", "times the first"}, rows)
+	show.Table([]string{"step", "takes", "per second", "x the first"}, rows)
 
 	fmt.Printf("\nA million links: %s MB, and %s MB for the index\n", show.Text(int(table/1_000_000)), show.Text(int(index/1_000_000)))
 	must(db.Exec(ctx, "DROP TABLE measure"))

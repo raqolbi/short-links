@@ -26,7 +26,7 @@ func main() {
 		tries := codes / year
 		rows = append(rows, []any{length, big(codes), few(doubles), big(tries), wait(tries / 1000)})
 	}
-	show.Table([]string{"letters", "different codes", "doubles", "tries to hit one", "at 1,000 a second"}, rows)
+	show.Table([]string{"letters", "different codes", "doubles", "tries to hit one", "at 1,000/s"}, rows)
 
 	fmt.Println("\nDrawing codes until one comes twice, average of 200 times")
 	rows = nil
@@ -58,7 +58,7 @@ func main() {
 	rows = nil
 	for _, kind := range []struct{ name, column, value string }{
 		{"a number that counts up", "bigint", "nextval('keys_counter')"},
-		{"uuidv7, begins with the time", "uuid", "uuidv7()"},
+		{"uuidv7, time first", "uuid", "uuidv7()"},
 		{"uuidv4, all random", "uuid", "uuidv4()"},
 		{"ten random letters", `text COLLATE "C"`, "substr(translate(encode(uuid_send(uuidv4()), 'base64'), '+/', 'Aa'), 1, 10)"},
 	} {
@@ -79,7 +79,7 @@ func main() {
 		scan(db, "SELECT pg_wal_lsn_diff(pg_current_wal_insert_lsn(), '"+before+"')::bigint", &written)
 		rows = append(rows, []any{kind.name, first, last, int(index / 1e6), int(written / 1e6)})
 	}
-	show.Table([]string{"key", "first half million", "last half million", "index, MB", "written to the log, MB"}, rows)
+	show.Table([]string{"key", "first 500,000", "last 500,000", "index, MB", "log, MB"}, rows)
 	must(db.Exec(ctx, "DROP TABLE keys; DROP SEQUENCE keys_counter"))
 }
 

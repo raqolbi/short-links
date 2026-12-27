@@ -38,7 +38,7 @@ func Table(names []string, rows [][]any) {
 			} else {
 				cell += space
 			}
-			out.WriteString(cell + "   ")
+			out.WriteString(cell + "  ")
 		}
 		fmt.Println(strings.TrimRight(out.String(), " "))
 	}

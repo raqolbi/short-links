@@ -61,14 +61,14 @@ func main() {
 	for _, day := range []struct {
 		name  string
 		promo float64 // the part of the visitors that opens one of ten promotions
-	}{{"receipts only", 0}, {"a promotion, half of the visitors", 0.5}, {"a promotion, nine out of ten", 0.9}} {
+	}{{"receipts only", 0}, {"promotion, half of them", 0.5}, {"promotion, nine out of ten", 0.9}} {
 		for _, room := range []int{0, 10_000} {
 			counter := &counting{Links: store}
 			var all links.Links = counter
-			name := "no cache"
+			name := "none"
 			if room > 0 {
 				all = links.Remember(counter, links.NewCache(room, time.Minute))
-				name = "10,000 links"
+				name = "10,000"
 			}
 			service := httptest.NewServer(links.Handler(all))
 			client := load.Client()
@@ -83,10 +83,10 @@ func main() {
 			r := load.Workers(ctx, 100, 4*time.Second, ask)
 			service.Close()
 			asked := counter.asked.Load()
-			rows = append(rows, []any{day.name, name, int(r.PerSecond()), int(float64(asked) / r.Took.Seconds()), fmt.Sprintf("%3.0f%%", 100*(1-float64(asked)/float64(len(r.Times)))), r.At(50), r.At(99)})
+			rows = append(rows, []any{day.name, name, int(r.PerSecond()), int(float64(asked) / r.Took.Seconds()), fmt.Sprintf("%3.0f%%", 100*(1-float64(asked)/float64(len(r.Times))))})
 		}
 	}
-	show.Table([]string{"who comes", "cache", "per second", "to the database", "saved", "half within", "99% within"}, rows)
+	show.Table([]string{"who comes", "cache", "per second", "to the database", "saved"}, rows)
 
 	fmt.Println("\nThe first second: 2,000 visitors open the same new link at once")
 	rows = nil
@@ -126,5 +126,5 @@ func main() {
 		visitors.Wait()
 		rows = append(rows, []any{kind, int(counter.asked.Load()), time.Since(begin)})
 	}
-	show.Table([]string{"how", "questions to the database", "all of them helped after"}, rows)
+	show.Table([]string{"how", "to the database", "all helped after"}, rows)
 }

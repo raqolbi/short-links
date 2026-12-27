@@ -20,9 +20,9 @@ Makes a long address short, and sends whoever opens the short one on to the long
 
 ## Design
 
-Two servers with the same program, behind Caddy. Each remembers the 10,000 links that were opened last.
-One PostgreSQL database, with a copy in another building. Every night a backup, and every month we put one back.
-New links are checked later: the job is in the same database.
+- Two servers with the same program, behind Caddy. Each remembers the 10,000 links that were opened last.
+- One PostgreSQL database, with a copy in another building. Every night a backup, and every month we put one back.
+- New links are checked later: the job is in the same database.
 
 ## If something is gone
 

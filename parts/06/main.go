@@ -57,8 +57,8 @@ func main() {
 		name  string
 		count func(context.Context) error
 	}{
-		{"add 1 to the row, all the same link", func(ctx context.Context) error { _, err := db.Exec(ctx, plusOne, codes[0]); return err }},
-		{"add 1 to the row, 10,000 links", func(ctx context.Context) error {
+		{"add 1, all to the same link", func(ctx context.Context) error { _, err := db.Exec(ctx, plusOne, codes[0]); return err }},
+		{"add 1, to 10,000 links", func(ctx context.Context) error {
 			_, err := db.Exec(ctx, plusOne, codes[rand.IntN(len(codes))])
 			return err
 		}},
@@ -66,7 +66,7 @@ func main() {
 			_, err := db.Exec(ctx, "INSERT INTO visits (code) VALUES ($1)", codes[0])
 			return err
 		}},
-		{"in memory, written down every second", func(context.Context) error { memory.Count(codes[0]); return nil }},
+		{"in memory, saved every second", func(context.Context) error { memory.Count(codes[0]); return nil }},
 	} {
 		r := load.Workers(ctx, 50, 3*time.Second, way.count)
 		rows = append(rows, []any{way.name, int(r.PerSecond()), r.At(50), r.At(99)})

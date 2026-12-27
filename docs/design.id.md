@@ -20,9 +20,9 @@ Memendekkan alamat yang panjang, dan mengantar siapa pun yang membuka yang pende
 
 ## Rancangan
 
-Dua server dengan program yang sama, di belakang Caddy. Masing-masing mengingat 10.000 tautan yang terakhir dibuka.
-Satu database PostgreSQL, dengan salinan di gedung lain. Setiap malam backup, dan setiap bulan satu di antaranya kita kembalikan.
-Tautan baru diperiksa belakangan: pekerjaannya ada di database yang sama.
+- Dua server dengan program yang sama, di belakang Caddy. Masing-masing mengingat 10.000 tautan yang terakhir dibuka.
+- Satu database PostgreSQL, dengan salinan di gedung lain. Setiap malam backup, dan setiap bulan satu di antaranya kita kembalikan.
+- Tautan baru diperiksa belakangan: pekerjaannya ada di database yang sama.
 
 ## Kalau ada yang hilang
 

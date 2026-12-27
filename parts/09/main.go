@@ -43,7 +43,7 @@ func main() {
 	}
 
 	places := []string{"links_a", "links_b", "links_c", "links_d", "links_e"}
-	fmt.Println("A million codes over four databases. Then there comes a fifth")
+	fmt.Println("A million codes over four databases, and then a fifth is added")
 	codes := make([]string, 1_000_000)
 	for i := range codes {
 		codes[i] = links.Random(links.CodeLength)
@@ -57,9 +57,9 @@ func main() {
 		before, after func(string) string
 	}{
 		{"remainder of a division", remainder(4), remainder(5)},
-		{"ring, every database 1 point", ring.New(1, places[:4]...).Of, ring.New(1, places...).Of},
-		{"ring, every database 10 points", ring.New(10, places[:4]...).Of, ring.New(10, places...).Of},
-		{"ring, every database 200 points", ring.New(200, places[:4]...).Of, ring.New(200, places...).Of},
+		{"ring, 1 point per database", ring.New(1, places[:4]...).Of, ring.New(1, places...).Of},
+		{"ring, 10 points per database", ring.New(10, places[:4]...).Of, ring.New(10, places...).Of},
+		{"ring, 200 points per database", ring.New(200, places[:4]...).Of, ring.New(200, places...).Of},
 	} {
 		moved := 0
 		count := map[string]int{}
@@ -142,9 +142,9 @@ func divide(ctx context.Context, db *pgx.Conn, address string, places []string) 
 	r := <-seen
 	table = append(table, append([]any{"after"}, count()...))
 
-	fmt.Println("\nFor real: 100,000 links, and visitors who keep coming while the fifth database is filled")
+	fmt.Println("\nFor real: 100,000 links, and visitors while the fifth one is filled")
 	show.Table(append([]string{""}, places...), table)
-	fmt.Printf("%s links moved in %s. Meanwhile %s visitors, and %d of them were told that a link does not exist.\n", show.Text(moved), show.Text(took), show.Text(len(r.Times)+r.Failed), r.Failed)
+	fmt.Printf("%s links moved in %s. Meanwhile there were %s visitors,\nand %d of them were told that a link does not exist.\n", show.Text(moved), show.Text(took), show.Text(len(r.Times)+r.Failed), r.Failed)
 	for _, place := range places {
 		stores[place].Close()
 		must(db.Exec(ctx, "DROP DATABASE "+place))

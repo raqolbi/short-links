@@ -57,18 +57,18 @@ func main() {
 	defer behind.Close()
 
 	var delays, visits [][]any
-	for _, busy := range []string{"it is quiet", "50 at the same time make links", "somebody changes 100,000 rows at once"} {
+	for _, busy := range []string{"it is quiet", "50 others make links", "100,000 rows are changed"} {
 		round, stop := context.WithCancel(ctx)
 		var noise sync.WaitGroup
 		switch busy {
-		case "50 at the same time make links":
+		case "50 others make links":
 			noise.Go(func() {
 				load.Workers(round, 50, time.Minute, func(ctx context.Context) error {
 					_, err := first.Add(ctx, "https://receipts.example/busy", 1)
 					return err
 				})
 			})
-		case "somebody changes 100,000 rows at once":
+		case "100,000 rows are changed":
 			noise.Go(func() {
 				for round.Err() == nil {
 					db.Exec(round, "UPDATE links SET shop = shop + 1 WHERE code IN (SELECT code FROM links LIMIT 100000)")
@@ -133,8 +133,8 @@ func main() {
 	}
 	fmt.Println("How long until a new link can be seen in the copy?")
 	show.Table([]string{"meanwhile", "half within", "99% within", "longest"}, delays)
-	fmt.Println("\n300 times: make a link and open it at once. How many are told that it does not exist?")
-	show.Table([]string{"meanwhile", "ask the copy", "then the first one", "let the copy wait"}, visits)
+	fmt.Println("\nMake a link and open it at once, 300 times. How often is it unknown?")
+	show.Table([]string{"meanwhile", "only the copy", "then the first", "the copy waits"}, visits)
 }
 
 // lose makes links as fast as it can, until the first database is gone. Then the copy takes over, and we count.
@@ -142,7 +142,7 @@ func lose(ctx context.Context, first, copy *links.Store, copyURL string) {
 	if _, err := first.Fill(ctx, 1000); err != nil {
 		log.Fatal(err)
 	}
-	fmt.Println("making links. Now stop the first database, for example with: docker compose kill db")
+	fmt.Println("making links. Now stop the first database: docker compose kill db")
 	var mu sync.Mutex
 	var promised []string
 	var gone atomic.Bool

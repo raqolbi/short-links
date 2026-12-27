@@ -9,23 +9,22 @@ import (
 )
 
 func main() {
-	fmt.Println("Three servers know that the link goes to menu-2026. The line to the third one is cut")
-	var rows [][]any
-	for _, choice := range []struct {
-		name        string
-		write, read int
-	}{{"everybody answers with what he has", 1, 1}, {"two of the three have to agree", 2, 2}} {
-		s := three.New(3, choice.write, choice.read, "menu-2026")
+	fmt.Println("Three servers know that the link goes to menu-2026.\nThen the line to the third one is cut.")
+	rows := [][]any{{"change at the first"}, {"change at the third"}, {"read at the first"}, {"read at the third"}, {"after the repair"}}
+	for _, enough := range []int{1, 2} {
+		s := three.New(3, enough, enough, "menu-2026")
 		s.Cut(2)
 		first := said(s.Set(0, "menu-2027"))
 		third := said(s.Set(2, "closed"))
 		atFirst, atThird := read(s, 0), read(s, 2)
 		s.Heal()
-		rows = append(rows, []any{choice.name, first, third, atFirst, atThird, read(s, 0)})
+		for i, answer := range []string{first, third, atFirst, atThird, read(s, 0)} {
+			rows[i] = append(rows[i], answer)
+		}
 	}
-	show.Table([]string{"the rule", "change at the first", "change at the third", "read at the first", "read at the third", "after the repair"}, rows)
+	show.Table([]string{"", "everybody answers", "two of three must agree"}, rows)
 
-	fmt.Println("\nHow many must have it, and how many do you ask? Three servers, one of them cut off")
+	fmt.Println("\nHow many must have it, how many do you ask? Three servers, one cut off")
 	rows = nil
 	for _, choice := range [][2]int{{1, 1}, {1, 2}, {2, 1}, {2, 2}, {1, 3}, {3, 1}} {
 		s := three.New(3, choice[0], choice[1], "old")
@@ -50,7 +49,7 @@ func main() {
 		}
 		rows = append(rows, []any{fmt.Sprint(choice[0]), fmt.Sprint(choice[1]), said(set), said(near), said(far), old})
 	}
-	show.Table([]string{"write to", "read from", "change it", "read at the first", "read at the third", "can be out of date"}, rows)
+	show.Table([]string{"write to", "read from", "change", "read at 1", "read at 3", "out of date?"}, rows)
 }
 
 func said(err error) string {

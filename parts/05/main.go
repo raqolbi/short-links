@@ -42,7 +42,7 @@ func main() {
 	}
 	client := load.Client()
 
-	fmt.Printf("%d visitors a second for six seconds. Somewhere in the third second one server falls over, two seconds later it is back.\n", perSecond)
+	fmt.Printf("%d visitors a second for six seconds. In the third second one server\nfalls over, and two seconds later it is back.\n", perSecond)
 	var rows [][]any
 	for _, test := range []struct {
 		name    string
@@ -83,7 +83,7 @@ func main() {
 		r := load.Visitors(ctx, perSecond, 6*time.Second, func(ctx context.Context) error {
 			return load.Get(ctx, client, front.URL+"/"+codes[rand.IntN(len(codes))])
 		})
-		rows = append(rows, []any{test.name, len(r.Times) + r.Failed, r.Failed, r.At(50), r.At(99)})
+		rows = append(rows, []any{test.name, len(r.Times) + r.Failed, r.Failed})
 
 		accident.Wait()
 		stop()
@@ -92,9 +92,9 @@ func main() {
 			s.server.Close()
 		}
 	}
-	show.Table([]string{"what is there", "visitors", "saw an error", "half within", "99% within"}, rows)
+	show.Table([]string{"what is there", "visitors", "saw an error"}, rows)
 
-	fmt.Println("\nA new version: both servers are stopped and started, one after the other. Starting takes a second")
+	fmt.Println("\nA new version: both servers are started again, one after the other")
 	rows = nil
 	for _, test := range []struct {
 		name   string

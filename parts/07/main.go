@@ -43,7 +43,7 @@ func hanging(ctx context.Context) {
 		log.Fatal(err)
 	}
 
-	fmt.Println("200 visitors a second open a link. Meanwhile ten a second make one, and for that we ask the other side")
+	fmt.Println("200 visitors a second open a link. Ten a second make one, and for that\nwe ask the other side.")
 	var rows [][]any
 	for _, test := range []struct {
 		name    string
@@ -53,8 +53,8 @@ func hanging(ctx context.Context) {
 	}{
 		{"the other side answers in 20 ms", false, true, time.Hour},
 		{"it hangs, and we wait", true, true, time.Hour},
-		{"it hangs, and we wait 1 second at most", true, true, time.Second},
-		{"the same, without holding a connection", true, false, time.Second},
+		{"it hangs, we wait 1 second at most", true, true, time.Second},
+		{"the same, holding no connection", true, false, time.Second},
 	} {
 		config, err := pgxpool.ParseConfig(url)
 		if err != nil {
@@ -95,9 +95,9 @@ func hanging(ctx context.Context) {
 		})
 		stop()
 		db.Close()
-		rows = append(rows, []any{test.name, len(r.Times) + r.Failed, r.Failed, r.At(50), r.At(99)})
+		rows = append(rows, []any{test.name, len(r.Times) + r.Failed, r.Failed, r.At(50)})
 	}
-	show.Table([]string{"what happens", "visitors", "gave up", "half within", "99% within"}, rows)
+	show.Table([]string{"what happens", "visitors", "gave up", "half within"}, rows)
 }
 
 // slowServer can do so much at a time. It does not notice that somebody has stopped waiting, just like most real ones.
@@ -140,15 +140,14 @@ func (s *slowServer) ask(ctx context.Context) error {
 
 // repeating: the other side can do 100 a second and gets 70. Then it stands still for two seconds.
 func repeating(ctx context.Context) {
-	fmt.Println("The other side can do 100 a second, and gets 70. In seconds 3 and 4 it stands still. Good answers per second:")
+	fmt.Println("The other side can do 100 a second, and gets 70. In seconds 3 and 4 it\nstands still. How many good answers are there in every second?")
 	const seconds = 12
-	names := []string{"what we do if it fails"}
+	var clock string
 	for i := range seconds {
-		names = append(names, fmt.Sprint(i+1))
+		clock += fmt.Sprintf("%3d", i+1)
 	}
-	names = append(names, "asked")
 	var rows [][]any
-	for _, way := range []string{"nothing", "ask again at once, three times", "wait longer each time", "wait, seven times a second at most", "wait, and a fuse"} {
+	for _, way := range []string{"nothing", "again at once, three times", "wait longer each time", "wait, 7 a second at most", "wait, and a fuse"} {
 		round, stop := context.WithCancel(ctx)
 		server := newSlowServer(round, 5, 50*time.Millisecond)
 		var asked atomic.Int64
@@ -170,7 +169,7 @@ func repeating(ctx context.Context) {
 			switch way {
 			case "nothing":
 				err = one(ctx)
-			case "ask again at once, three times":
+			case "again at once, three times":
 				for range 4 {
 					if err = one(ctx); err == nil {
 						break
@@ -178,7 +177,7 @@ func repeating(ctx context.Context) {
 				}
 			case "wait longer each time":
 				err = other.Patient(ctx, 4, 500*time.Millisecond, one)
-			case "wait, seven times a second at most":
+			case "wait, 7 a second at most":
 				first := true
 				err = other.Patient(ctx, 4, 500*time.Millisecond, func(ctx context.Context) error {
 					if !first && !again.Allow() {
@@ -198,11 +197,11 @@ func repeating(ctx context.Context) {
 			return err
 		})
 		stop()
-		row := []any{way}
+		var line string
 		for _, n := range good {
-			row = append(row, n)
+			line += fmt.Sprintf("%3d", n)
 		}
-		rows = append(rows, append(row, int(asked.Load())))
+		rows = append(rows, []any{way, line, int(asked.Load())})
 	}
-	show.Table(names, rows)
+	show.Table([]string{"what we do if it fails", clock, "asked"}, rows)
 }
