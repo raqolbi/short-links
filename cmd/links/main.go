@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/raqolbi/short-links/internal/links"
+	"github.com/raqolbi/short-links/internal/other"
 )
 
 func main() {
@@ -64,9 +65,20 @@ func main() {
 	opened.Last(store) // what came in while we were stopping
 }
 
-// check asks somebody else whether an address is safe. There is no such service on your computer, so here everything is.
+// After five failures in a row we leave the other side alone for ten seconds.
+var fuse = &other.Fuse{Failures: 5, Rest: 10 * time.Second}
+
 func check(ctx context.Context, job links.Job) error {
-	return nil
+	return fuse.Do(ctx, func(ctx context.Context) error {
+		ctx, stop := context.WithTimeout(ctx, 2*time.Second)
+		defer stop()
+		return ask(ctx, job.Target)
+	})
+}
+
+// ask asks somebody else whether an address is safe. There is no such service on your computer, so here everything is.
+func ask(ctx context.Context, address string) error {
+	return ctx.Err()
 }
 
 func env(name, otherwise string) string {
