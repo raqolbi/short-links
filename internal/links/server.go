@@ -9,7 +9,7 @@ import (
 )
 
 // Handler answers two questions: "make this one short" and "where does this one go?"
-func Handler(store *Store) http.Handler {
+func Handler(store Links) http.Handler {
 	mux := http.NewServeMux()
 
 	mux.HandleFunc("POST /links", func(w http.ResponseWriter, r *http.Request) {
