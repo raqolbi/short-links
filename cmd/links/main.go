@@ -20,7 +20,7 @@ func main() {
 
 	server := &http.Server{
 		Addr:              env("ADDR", "localhost:8080"),
-		Handler:           links.Handler(store),
+		Handler:           links.Handler(links.Remember(store, links.NewCache(10_000, time.Minute))),
 		ReadHeaderTimeout: 5 * time.Second,
 	}
 	log.Println("listening on", server.Addr)
